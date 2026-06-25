@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>Milano 2026 · Familia Nestor</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#243028; --bg-mid:#2E3D33; --bg-light:#3D5244;
+  --orange:#7EC8A0; --amber:#B2DFC4;
+  --white:#FFFFFF; --card:#FFFFFF; --notes:#EEF7F2; --banner:#D6EFE0;
+  --ink:#1C1E24; --muted:#6B7280; --border:#A8D8BE;
+  --day1:#4A9068; --day2:#3D7D58; --day3:#2F6947;
+  --radius:10px; --accent:var(--day1);
+  --ff:"Archivo",sans-serif; --fm:"IBM Plex Mono",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{background:var(--bg);}
+body{color:var(--white);font-family:var(--ff);-webkit-font-smoothing:antialiased;padding-bottom:2rem;max-width:600px;margin:0 auto;}
+
+.cover{background:var(--bg);padding:0;}
+.cover-band{background:var(--bg-mid);padding:.55rem 1.3rem;}
+.cover-band p{font-family:var(--fm);font-size:.65rem;letter-spacing:.18em;color:var(--amber);text-transform:uppercase;}
+.cover-title{background:var(--bg);padding:1.1rem 1.3rem .4rem;}
+.cover-title h1{font-size:3.6rem;font-weight:700;color:var(--white);line-height:1.05;letter-spacing:-.02em;}
+.cover-sub{background:var(--bg-mid);padding:.55rem 1.3rem;}
+.cover-sub p{font-size:1rem;color:var(--amber);font-weight:600;}
+.cover-dates{background:var(--bg);padding:.7rem 1.3rem;}
+.cover-dates p{font-size:1.1rem;font-weight:700;color:var(--white);letter-spacing:.04em;}
+.cover-loc{background:var(--bg-light);padding:.5rem 1.3rem;}
+.cover-loc p{font-size:.82rem;color:var(--white);}
+.cover-route-label{background:var(--bg);padding:.45rem 1.3rem 0;}
+.cover-route-label p{font-family:var(--fm);font-size:.65rem;letter-spacing:.14em;color:var(--amber);text-transform:uppercase;}
+.cover-route{background:var(--bg-mid);padding:.55rem 1.3rem;}
+.cover-route p{font-size:.85rem;font-weight:700;color:var(--white);}
+.cover-info{background:var(--bg);padding:.6rem 1.3rem 0;}
+.info-row{display:flex;gap:0;border-bottom:1px solid rgba(255,255,255,.1);padding:.55rem 0;}
+.info-row:last-child{border-bottom:none;}
+.info-label{font-family:var(--fm);font-size:.7rem;color:var(--orange);font-weight:600;min-width:5.5rem;padding-top:.05rem;}
+.info-val{font-size:.82rem;color:var(--white);line-height:1.45;}
+.cover-note{background:var(--bg);padding:.9rem 1.3rem 1.2rem;text-align:center;}
+.cover-note p{font-size:.72rem;color:rgba(255,255,255,.45);font-family:var(--fm);}
+
+.tabs{display:flex;gap:.4rem;padding:.6rem .9rem;overflow-x:auto;background:var(--bg-mid);position:sticky;top:0;z-index:30;scrollbar-width:none;border-bottom:3px solid var(--bg);}
+.tabs::-webkit-scrollbar{display:none;}
+.tab{flex:0 0 auto;display:flex;align-items:center;gap:.35rem;padding:.42rem .75rem;border-radius:999px;border:1.5px solid var(--tab-color);background:transparent;color:var(--white);font-family:var(--ff);font-weight:600;font-size:.78rem;cursor:pointer;transition:background .15s;}
+.tab .num{width:1.25rem;height:1.25rem;border-radius:50%;background:var(--tab-color);color:var(--white);display:flex;align-items:center;justify-content:center;font-family:var(--fm);font-size:.7rem;font-weight:700;}
+.tab.active{background:var(--tab-color);}
+.tab.active .num{background:rgba(0,0,0,.25);}
+
+.day-label{background:var(--bg-mid);padding:.42rem 1.1rem;text-align:center;}
+.day-label p{font-family:var(--fm);font-size:.68rem;letter-spacing:.12em;color:var(--amber);text-transform:uppercase;}
+.day-title-block{background:var(--bg);padding:.8rem 1.1rem .3rem;border-bottom:4px solid var(--accent);}
+.day-title-block h2{font-size:1.85rem;font-weight:700;color:var(--white);line-height:1.15;}
+.day-subtitle{background:var(--bg);padding:.25rem 1.1rem .75rem;}
+.day-subtitle p{font-size:.9rem;color:var(--amber);}
+.banner{margin:.0rem .9rem .6rem;padding:.65rem .9rem .65rem 1rem;background:var(--banner);color:var(--ink);border-radius:var(--radius);border-left:4px solid var(--accent);font-size:.85rem;font-weight:600;line-height:1.4;}
+
+#map{height:36vh;min-height:200px;margin:.0rem .9rem .7rem;border-radius:var(--radius);border:2px solid var(--accent);overflow:hidden;}
+
+.schedule{padding:.0 .9rem;display:flex;flex-direction:column;gap:.6rem;}
+.stop{background:var(--card);border-radius:var(--radius);overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.12);}
+.stop-header{display:grid;grid-template-columns:2.6rem 1fr;align-items:start;}
+.stop-num{display:flex;align-items:center;justify-content:center;background:var(--accent);min-height:2.6rem;font-family:var(--fm);font-weight:700;font-size:.95rem;color:var(--white);}
+.stop-meta{padding:.55rem .8rem .35rem;}
+.stop-time{font-family:var(--fm);font-size:.72rem;color:var(--bg-light);font-weight:600;letter-spacing:.04em;}
+.stop-title{font-size:1rem;font-weight:700;color:var(--ink);line-height:1.25;margin:.07rem 0 .12rem;}
+.stop-addr{font-size:.73rem;color:var(--muted);}
+.stop-notes{padding:.5rem .8rem .55rem 2.6rem;background:var(--notes);font-size:.85rem;color:var(--ink);line-height:1.45;border-left:3px solid var(--accent);}
+.stop-footer{padding:.45rem .8rem .55rem;display:flex;gap:.6rem;align-items:center;border-top:1px solid var(--border);}
+.btn-go{display:inline-flex;align-items:center;gap:.3rem;font-size:.78rem;font-weight:700;color:var(--bg);text-decoration:none;border-bottom:1.5px solid var(--orange);}
+.stop.special .stop-num{background:linear-gradient(135deg,var(--bg-mid),var(--bg-light));}
+.stop.special .stop-notes{border-left-color:var(--bg-light);background:#E2F2EA;}
+.stop.optional .stop-num{background:repeating-linear-gradient(45deg,var(--bg-light),var(--bg-light) 4px,var(--bg) 4px,var(--bg) 8px);}
+.stop.optional .stop-notes{border-left-color:var(--bg-light);background:#EDF7F2;border-left-style:dashed;}
+.sparkle{display:inline-block;animation:twinkle 1.8s ease-in-out infinite;}
+.sparkle:nth-of-type(2){animation-delay:.5s;}
+@keyframes twinkle{0%,100%{opacity:.3;transform:scale(.85)}50%{opacity:1;transform:scale(1.15)}}
+
+.block-sep{margin:.9rem .9rem .3rem;padding:.4rem .8rem;background:rgba(255,255,255,.08);border-radius:999px;text-align:center;}
+.block-sep p{font-family:var(--fm);font-size:.65rem;letter-spacing:.1em;color:var(--amber);text-transform:uppercase;}
+
+.lmarker{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--fm);font-weight:700;font-size:.75rem;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);}
+.lmarker.home{background:#fff;color:var(--bg);border-color:var(--amber);}
+.leaflet-popup-content{font-family:var(--ff);font-size:.8rem;line-height:1.4;}
+.leaflet-popup-content a{color:var(--bg);font-weight:700;}
+
+.practical{margin-top:1.2rem;}
+.practical-title{background:var(--bg-mid);padding:.7rem 1.1rem;text-align:center;}
+.practical-title p{font-family:var(--fm);font-size:.72rem;letter-spacing:.12em;color:var(--amber);text-transform:uppercase;font-weight:700;}
+.tips{padding:.8rem .9rem 0;}
+.tip-item{margin-bottom:.6rem;}
+.tip-title{font-family:var(--fm);font-size:.7rem;letter-spacing:.1em;color:var(--orange);font-weight:600;text-transform:uppercase;margin-bottom:.18rem;}
+.tip-text{font-size:.85rem;color:var(--white);line-height:1.48;}
+.tip-divider{border:none;border-top:1px solid rgba(255,255,255,.15);margin:.6rem 0;}
+
+footer{background:var(--bg-mid);padding:.75rem 1.1rem;text-align:center;font-family:var(--fm);font-size:.65rem;color:rgba(255,255,255,.5);line-height:1.6;margin-top:.9rem;}
+</style>
+</head>
+<body>
+
+<!-- PORTADA -->
+<div class="cover" id="cover">
+  <div class="cover-band"><p>MILANO 2026 · JORGE &amp; FAMILIA</p></div>
+  <div class="cover-title"><h1>MILANO</h1></div>
+  <div class="cover-sub"><p>Jorge &amp; familia &nbsp;·&nbsp; 5 personas</p></div>
+  <div class="cover-dates"><p>25 — 27 JULIO 2026</p></div>
+  <div class="cover-loc"><p>Depto cerca de Stazione Centrale · Milano centro</p></div>
+  <div class="cover-route-label"><p>RUTA DEL VIAJE</p></div>
+  <div class="cover-route"><p>✈ BUE &nbsp;→&nbsp; PARIS &nbsp;→&nbsp; LONDRES &nbsp;→&nbsp; ROMA &nbsp;→&nbsp; FIRENZE &nbsp;→&nbsp; VENEZIA &nbsp;→&nbsp; 🏙 MILANO &nbsp;→&nbsp; ✈ MADRID</p></div>
+  <div class="cover-info">
+    <div class="info-row"><span class="info-label">▪ DEPTO</span><span class="info-val">Cerca de Stazione Centrale · Milano<br>Dirección a confirmar</span></div>
+    <div class="info-row"><span class="info-label">🚄 LLEGADA</span><span class="info-val">Tren desde Venezia Santa Lucia — llegada Milano Centrale<br>Sábado 25/7 · ~19:00 hs</span></div>
+    <div class="info-row"><span class="info-label">✈ PARTIDA</span><span class="info-val">Vuelo D5RT4X · Ryanair · MXP 17:25 → MAD 19:45<br>Lunes 27/7 · Malpensa Express desde Centrale 12:00 hs</span></div>
+  </div>
+  <div class="cover-note"><p>Itinerario preparado con Claude AI · Familia Nestor 2026</p></div>
+</div>
+
+<!-- TABS -->
+<nav class="tabs" id="tabs"></nav>
+
+<!-- CONTENIDO DEL DIA -->
+<div id="day-content"></div>
+
+<!-- MAPA -->
+<div id="map"></div>
+
+<!-- SCHEDULE -->
+<main class="schedule" id="schedule"></main>
+
+<!-- PRACTICAL INFO -->
+<div class="practical" id="practical"></div>
+
+<footer>
+  Stazione Centrale · Milano &nbsp;·&nbsp; Vuelo D5RT4X · MXP 17:25 → MAD 19:45 · Lunes 27/7 &nbsp;·&nbsp; 25–27 Jul 2026<br>
+  🧭 "Cómo llegar" abre Google Maps caminando desde la parada anterior
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" crossorigin=""></script>
+<script>
+const HOME={lat:45.4862,lng:9.2048,name:"Departamento — Stazione Centrale, Milano"};
+
+const DAYS=[
+  {id:1,date:"Sáb 25/7",title:"Llegada a Milano",subtitle:"Noche tranquila · Corso Buenos Aires · Cena en el barrio",color:"#4A9068",
+   banner:"🚄 Llegada en tren desde Venezia ~19:00 hs. Check-in en el depto, pausa y paseo relajado por Corso Buenos Aires. Primera noche milanesa sin agenda.",
+   stops:[
+    {time:"~19:00",title:"Milano Centrale — llegada y check-in",address:"Piazza Duca d'Aosta, Milano",notes:"El depto está a pocos minutos de la estación más monumental de Italia, construida en estilo fascista entre 1906 y 1931. Dejar maletas, refrescarse. La ubicación es inmejorable: metro, bus turístico y el centro todo al alcance.",lat:45.4862,lng:9.2048,special:true},
+    {time:"~20:00",title:"Corso Buenos Aires — paseo de bienvenida",address:"Corso Buenos Aires, Milano",notes:"El boulevard comercial más largo de Milán, a dos cuadras del depto. 1.6 km de vidrieras, bares y locales de ropa italiana. Ideal para estirar las piernas después del tren, ver el ambiente nocturno milanés y orientarse en el barrio sin ningún apuro.",lat:45.4793,lng:9.2075},
+    {time:"~21:00",title:"Cena en el barrio",address:"Zona Stazione Centrale / Corso Buenos Aires, Milano",notes:"La zona tiene buenas trattorias y pizzerías sin caer en trampa turística. Algo sencillo: pizza milanese, risotto alla milanese o pasta. Tiramisú para cerrar. Noche para descansar — mañana es el día grande de turismo.",lat:45.4810,lng:9.2055},
+    {time:"Antes de dormir",title:"Check-in online Ryanair",address:"Depto — Stazione Centrale",notes:"El check-in web de Ryanair abre 48h antes del vuelo, es decir desde el sábado 25 a las 17:25. Hacerlo esa misma noche y descargar las 5 tarjetas de embarque en el celular. Ryanair cobra un cargo molesto si se hace en el aeropuerto.",lat:45.4862,lng:9.2048}
+  ]},
+
+  {id:2,date:"Dom 26/7",title:"Hop-On Hop-Off + Navigli + Brera",subtitle:"Castello · Duomo · Scala · Navigli · Aperitivo en Brera",color:"#3D7D58",
+   banner:"🚌 Día completo con el bus turístico. Mañana con Línea Roja: Castello, Duomo y la Scala. Tarde con Línea Amarilla: los canales de Navigli y el barrio de Brera al atardecer.",
+   stops:[
+    {time:"09:00",title:"Desayuno en bar milanés",address:"Zona Stazione Centrale, Milano",notes:"Cappuccino y cornetto — el ritual obligatorio en cualquier bar de barrio cerca del depto. Los bares locales son auténticos y económicos, muy diferentes a los turísticos del centro.",lat:45.4850,lng:9.2040},
+    {time:"09:30",title:"Subir al bus — Línea Roja A",address:"Parada Castello / Piazza Duca d'Aosta, Milano",notes:"Parada del City Sightseeing cerca de Centrale, sobre Piazza Duca d'Aosta. Ticket 24h comprado online la noche anterior en city-sightseeing.it o GetYourGuide (~€25–30/persona). Bus opera 9:30–19:00 hs, frecuencia cada 20–40 min. Audio-guía en español incluida.",lat:45.4847,lng:9.2022},
+    {time:"10:00",title:"Castello Sforzesco",address:"Piazza Castello, Milano",notes:"Fortaleza del siglo XIV construida por los Visconti y ampliada por los Sforza — la familia que convirtió Milán en la ciudad más rica de Europa en el Renacimiento. Museo de Arte Antiguo adentro con la última obra de Miguel Ángel: la Pietà Rondanini. El Parco Sempione detrás tiene una escala del Arco della Pace al fondo. Unos 45 min para exterior y fotos.",lat:45.4706,lng:9.1796,special:true},
+    {time:"11:00",title:"Volver al bus → Duomo",address:"Parada Línea Roja, Milano",notes:"~20 minutos en bus hasta la parada del Duomo.",lat:45.4706,lng:9.1796},
+    {time:"11:20",title:"Duomo di Milano + Terrazas",address:"Piazza del Duomo, Milano",notes:"La catedral gótica más grande de Italia y la tercera del mundo. Comenzada en 1386, tardó casi 600 años en completarse — Napoleón ordenó terminarla para su coronación en 1805. Las terrazze son el plato fuerte: ascensor entre las agujas de mármol blanco de Candoglia con vista de 360° sobre toda la Lombardía. Reservar acceso online. Hombros y rodillas cubiertos obligatorio en el interior.",lat:45.4641,lng:9.1919,special:true},
+    {time:"12:30",title:"Galleria Vittorio Emanuele II",address:"Piazza del Duomo, Milano",notes:"A metros del Duomo, conectada directamente a la plaza. La galería comercial de hierro y vidrio más elegante del mundo (1877). Mosaico del toro en el piso — tradición local: poner el talón derecho sobre la zona genital del toro y girar para tener buena suerte. Prada y Louis Vuitton en las esquinas, pero lo que vale es la arquitectura. Fotos de familia imperdibles bajo la cúpula central.",lat:45.4655,lng:9.1898},
+    {time:"13:15",title:"Almuerzo — alejarse del Duomo",address:"Via Torino / Via Mercanti, Milano",notes:"Una cuadra hacia Via Torino o Via Mercanti corta el precio a la mitad y mejora la calidad. Evitar los restaurantes con anfitrión en la puerta y menú en 8 idiomas pegado afuera.",lat:45.4636,lng:9.1865},
+    {time:"14:30",title:"Teatro alla Scala",address:"Piazza della Scala, Milano",notes:"El teatro de ópera más famoso del mundo, inaugurado en 1778. La fachada neoclásica de Giuseppe Piermarini no tiene nada de ostentosa desde afuera, pero por adentro la sala de 2.030 butacas con sus seis pisos de palcos rojos y dorados es uno de los interiores más imponentes de Europa. El Museo Teatrale alla Scala (acceso independiente, ~€9/persona) tiene manuscritos originales de Verdi y el clavicémbalo de Mozart.",lat:45.4677,lng:9.1895},
+    {time:"15:30",title:"Cambiar a Línea Amarilla D — Navigli",address:"Parada compartida cerca del Duomo, Milano",notes:"Cambio al bus amarillo en la parada compartida cerca del Duomo (el personal del bus indica dónde). La Línea Amarilla recorre los canales de Navigli y el barrio de Brera — la cara más bohemia y fotogénica de Milán.",lat:45.4641,lng:9.1919},
+    {time:"16:00",title:"Navigli — los canales de Milán",address:"Naviglio Grande, Zona Navigli, Milano",notes:"Los canales medievales que Leonardo da Vinci ayudó a diseñar en el siglo XV, hoy convertidos en el barrio más animado de Milán. Puentes de piedra con vistas largas sobre el agua, murales, botes atracados, galerías de arte y los primeros bares del aperitivo. Los domingos hay mercado de antigüedades sobre el Naviglio Grande. Muy diferente al centro histórico — más local, más auténtico.",lat:45.4497,lng:9.1763,special:true},
+    {time:"17:15",title:"Brera — el barrio de los artistas",address:"Via Brera, Milano",notes:"El barrio más pintoresco de Milán, con callejuelas empedradas, galerías de arte y el jardín botánico (Orto Botanico di Brera, entrada gratuita). La Pinacoteca di Brera tiene la mejor colección de pintura italiana del norte del país — Mantegna, Raffaello, Caravaggio. Si no entran al museo, el barrio en sí vale el paseo.",lat:45.4720,lng:9.1863},
+    {time:"18:30",title:"Aperitivo milanés + cena en Brera",address:"Brera / Navigli, Milano",notes:"La tradición más milanesa: una copa de Aperol Spritz, Campari Soda o Negroni con tabla de antipasto incluida gratis entre las 18:00 y las 21:00 en muchos bares de Brera y Navigli. Los milaneses cenan tarde — sobre las 20:30 o 21:00. Risotto alla milanese (azafrán), ossobuco o cotoletta alla milanese si quieren lo más típico.",lat:45.4720,lng:9.1863,special:true},
+    {time:"21:00",title:"Regreso al depto",address:"Stazione Centrale, Milano",notes:"Desde Brera: metro M2 línea verde (Lanza → parada Centrale), unos 20 minutos. O taxi directo. Preparar maletas para el día siguiente — mañana es el día de la salida.",lat:45.4862,lng:9.2048}
+  ]},
+
+  {id:3,date:"Lun 27/7",title:"Última mañana · Vuelo a Madrid",subtitle:"Mañana libre · Malpensa Express 12:00 · Vuelo D5RT4X 17:25",color:"#2F6947",special:true,
+   banner:"✈ Último día en Milano. Mañana libre sin agenda. Malpensa Express desde Centrale a las 12:00 hs. Vuelo D5RT4X Ryanair MXP 17:25 → Madrid 19:45.",
+   stops:[
+    {time:"07:30",title:"Desayuno + check-out del depto",address:"Depto — Stazione Centrale, Milano",notes:"Último desayuno milanés. Recorrer todas las habitaciones antes de salir — revisar cargadores, adaptadores, documentos. Confirmar hora de check-out con el propietario. Tarjetas de embarque de los 5 en el celular (check-in hecho el sábado a la noche).",lat:45.4862,lng:9.2048},
+    {time:"09:00 – 11:30",title:"Última mañana libre en Milano",address:"Centro histórico, Milano",notes:"Sin apuro ni lista de pendientes. Opción A: terrazas del Duomo si no se hicieron el domingo — la luz de mañana entre las agujas es diferente a la del mediodía. Opción B: vuelta a Brera con café de despedida en alguna de las barras de la Via Fiori Chiari. Opción C: descanso en el depto si el domingo fue intenso.",lat:45.4641,lng:9.1919},
+    {time:"11:30",title:"Almuerzo liviano cerca de Centrale",address:"Zona Stazione Centrale, Milano",notes:"Algo sencillo antes del viaje. Si ya hicieron check-out, pueden guardar las maletas en el consigna de Stazione Centrale (~€6/bolso) mientras almuerzan tranquilos y recogen antes de ir al tren.",lat:45.4850,lng:9.2030},
+    {time:"12:00",title:"Malpensa Express desde Centrale",address:"Stazione Centrale — Passante Ferroviario, Milano",notes:"Andén en el nivel subterráneo de Centrale (Passante Ferroviario). Dirección Terminal 1 Malpensa. Viaje ~52 minutos sin paradas intermedias. Ticket ~€13/adulto en las máquinas de la estación o app Trenord. Sale cada 30 minutos — tomar el de las 12:00 para llegar a las 12:52.",lat:45.4862,lng:9.2048,special:true},
+    {time:"12:52",title:"Llegada Malpensa Terminal 1 — Ryanair",address:"Aeropuerto Milano Malpensa, Terminal 1",notes:"4 horas y 33 minutos antes del vuelo — margen muy cómodo para 5 personas con equipaje en temporada alta. Ryanair opera siempre desde Terminal 1 en Malpensa. Con check-in web hecho, solo hace falta llevar las maletas a las cintas de facturación.",lat:45.6306,lng:8.7231,special:true},
+    {time:"13:00 – 14:30",title:"Facturación de equipaje + seguridad",address:"Malpensa Terminal 1, Milano",notes:"Julio = colas largas en seguridad en MXP. Con este margen de 4.5 horas está cubierto sin apuro. Ryanair cobra un cargo si el check-in no está hecho online — ya debería estar resuelto desde el sábado a la noche.",lat:45.6306,lng:8.7231},
+    {time:"14:30 – 16:45",title:"Sala de embarque — descanso final",address:"Malpensa Terminal 1, Milano",notes:"Snack o lunch en el aeropuerto, compras duty-free, café tranquilo. El embarque Ryanair suele abrir ~40 minutos antes del vuelo. Puerta de embarque indicada en las pantallas del aeropuerto.",lat:45.6306,lng:8.7231},
+    {time:"17:25",title:"✈ Despegue — MXP → Madrid Barajas",address:"Malpensa Terminal 1 — Vuelo D5RT4X Ryanair",notes:"Vuelo D5RT4X · Ryanair · Milano Malpensa (MXP) → Madrid Barajas (MAD) · ~2 hs 20 min de vuelo. Fin de Europa Julio 2026: Buenos Aires → París → Londres → Roma → Florencia → Venecia → Milán → Madrid. ¡Viaje cumplido!",lat:45.6306,lng:8.7231,special:true},
+    {time:"19:45",title:"🛬 Aterrizaje Madrid Barajas (MAD)",address:"Aeropuerto Adolfo Suárez Madrid-Barajas, Madrid",notes:"Llegada a Madrid. Europa Julio 2026 queda en los recuerdos, las fotos y los relatos de los chicos.",lat:40.4719,lng:-3.5626}
+  ]}
+];
+
+const PRACTICAL=[
+  {title:"Qué reservar antes de viajar",items:[
+    ["Bus Hop-On Hop-Off — recomendado","city-sightseeing.it o GetYourGuide. Comprar tickets 24h online la noche del sábado (~€25–30/persona). Opera 9:30–19:00 hs, frecuencia cada 20–40 min."],
+    ["Duomo Terrazas — muy recomendado","duomomilano.it · En julio las colas sin reserva son largas. Reservar para las 11:20 hs del 26/07. Hombros y rodillas cubiertos."],
+    ["Check-in online Ryanair — OBLIGATORIO","ryanair.com · Hacerlo el sábado 25 a la noche (abre 48h antes del vuelo a las 17:25). Evita cargos en el aeropuerto. Descargar las 5 tarjetas de embarque."],
+    ["Malpensa Express","Tickets en máquinas de Centrale o app Trenord (~€13/adulto). Sale cada 30 min desde el Passante Ferroviario (nivel subterráneo)."]
+  ]},
+  {title:"Transporte en Milano — para 5 personas",items:[
+    ["Bus Hop-On Hop-Off","La mejor opción para el día de turismo. 4 líneas, 40+ paradas, audio en español. Ticket 24h alcanza perfectamente para el domingo completo."],
+    ["Metro","Red eficiente de 5 líneas. La M2 (verde) conecta Centrale con Brera (Lanza) y Navigli (Porta Genova). Tickets ~€2/viaje o tarjeta de 10 viajes."],
+    ["Malpensa Express","El tren más confiable al aeropuerto. Desde Centrale Terminal Subterráneo → Malpensa T1 en 52 min exactos. Sin sorpresas de tráfico."],
+    ["Taxi / transfer","Para grupos de 5 con equipaje es cómodo pero caro (~€80–110 a Malpensa). Uber y Bolt disponibles en Milano."]
+  ]},
+  {title:"Consejos prácticos Milano",items:[
+    ["Aperitivo gratis","Entre las 18:00 y las 21:00, muchos bares de Brera y Navigli incluyen tabla de antipasto gratis con la copa. Preguntar al entrar si lo tienen."],
+    ["Restaurantes","Evitar locales con menú turístico, fotos plastificadas y anfitrión en la puerta. Una cuadra fuera del Duomo = precios a la mitad."],
+    ["Agua gratis","Las fuentes públicas de Milano tienen agua potable. Con 5 personas en julio ahorran bastante en botellas."],
+    ["Seguridad","Atención a carteristas en el metro M1 y M2 y en la zona del Duomo. Bolsos adelante, documentos en el depto."]
+  ]},
+  {title:"Ruta completa del viaje",items:[
+    ["Buenos Aires → París","Vuelo desde EZE"],
+    ["París → Londres","Eurostar, llegada St Pancras"],
+    ["Londres → Roma","BA, Heathrow → Roma 18/7"],
+    ["Roma — 5 días","18/07 al 22/07"],
+    ["Roma → Firenze","Frecciarossa 12:00 del 22/07 desde Tiburtina"],
+    ["Firenze — 2 días","22/07 al 23/07 · cerca de Santa Maria Novella"],
+    ["Firenze → Venezia","Frecciarossa 14:20 del 23/07 desde Firenze SMN"],
+    ["Venezia — 3 días","23/07 al 25/07 · Bacino Orseolo, San Marco"],
+    ["Venezia → Milano","Tren ~15:00 del 25/07 desde Santa Lucia · llegada ~19:00 hs"],
+    ["Milano — 3 días","25/07 al 27/07 · Zona Stazione Centrale"],
+    ["Milano → Madrid","Ryanair D5RT4X · MXP 17:25 → MAD 19:45 · Lunes 27/07"]
+  ]}
+];
+
+let map,layer;
+function initMap(){
+  map=L.map('map',{attributionControl:true,zoomControl:true}).setView([HOME.lat,HOME.lng],13);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OSM'}).addTo(map);
+  layer=L.layerGroup().addTo(map);
+}
+function pin(h){return L.divIcon({html:h,className:'',iconSize:[26,26],iconAnchor:[13,13]});}
+function gmaps(fLat,fLng,tLat,tLng){
+  return `https://www.google.com/maps/dir/?api=1&origin=${fLat},${fLng}&destination=${tLat},${tLng}&travelmode=walking`;
+}
+
+function renderDay(idx){
+  const day=DAYS[idx];
+  const dc=day.color;
+
+  document.documentElement.style.setProperty('--accent',dc);
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',i===idx));
+
+  document.getElementById('day-content').innerHTML=`
+    <div class="day-label"><p>DÍA ${day.id} &nbsp;·&nbsp; ${day.date.toUpperCase()}</p></div>
+    <div class="day-title-block"><h2>${day.title}</h2></div>
+    ${day.subtitle?`<div class="day-subtitle"><p>${day.subtitle}</p></div>`:''}
+    <div class="banner">${day.banner}</div>`;
+
+  layer.clearLayers();
+  const pts=[[HOME.lat,HOME.lng]];
+  L.marker([HOME.lat,HOME.lng],{icon:pin('<div class="lmarker home">🏠</div>')})
+    .addTo(layer).bindPopup(`<b>${HOME.name}</b>`);
+  day.stops.forEach((s,i)=>{
+    const m=L.marker([s.lat,s.lng],{icon:pin(`<div class="lmarker" style="background:${dc}">${i+1}</div>`)}).addTo(layer);
+    const prev=i===0?HOME:day.stops[i-1];
+    m.bindPopup(`<b>${s.time} · ${s.title}</b><br>${s.address}<br><a href="${gmaps(prev.lat,prev.lng,s.lat,s.lng)}" target="_blank">Cómo llegar →</a>`);
+    pts.push([s.lat,s.lng]);
+  });
+  L.polyline(pts,{color:dc,weight:3,dashArray:'6,8',opacity:.85}).addTo(layer);
+  map.fitBounds(L.latLngBounds(pts),{padding:[24,24]});
+
+  const sch=document.getElementById('schedule');
+  sch.innerHTML='';
+  day.stops.forEach((s,i)=>{
+    const prev=i===0?HOME:day.stops[i-1];
+    const prevName=i===0?'el depto':`parada ${i}`;
+    const el=document.createElement('div');
+    const cls=s.optional?'stop optional':s.special?'stop special':'stop';
+    el.className=cls;
+    const badge=s.optional?' <span style="font-size:.7rem;background:#D6EFE0;color:#2F6947;padding:1px 7px;border-radius:99px;font-weight:600;vertical-align:middle">Opcional</span>':'';
+    el.innerHTML=`
+      <div class="stop-header">
+        <div class="stop-num">${i+1}</div>
+        <div class="stop-meta">
+          <div class="stop-time">${s.time}</div>
+          <div class="stop-title">${s.title.replace(/—/g,'&mdash;')}${s.special&&!s.optional?' <span class="sparkle">✨</span>':''}${badge}</div>
+          <div class="stop-addr">${s.address}</div>
+        </div>
+      </div>
+      <div class="stop-notes">${s.notes}</div>
+      <div class="stop-footer">
+        <a class="btn-go" href="${gmaps(prev.lat,prev.lng,s.lat,s.lng)}" target="_blank">🧭 Desde ${prevName}</a>
+      </div>`;
+    sch.appendChild(el);
+  });
+
+  const prac=document.getElementById('practical');
+  if(idx===DAYS.length-1){
+    prac.innerHTML=`<div class="practical-title"><p>Información práctica</p></div><div class="tips">`+
+      PRACTICAL.map(sec=>`
+        <div class="tip-item">
+          <div class="tip-title">${sec.title}</div>
+          ${sec.items.map(([l,b])=>`<div class="tip-text"><b>${l}:</b> ${b}</div>`).join('')}
+        </div>
+        <hr class="tip-divider">`).join('')
+      +`</div>`;
+  } else {
+    prac.innerHTML='';
+  }
+}
+
+function buildTabs(){
+  const te=document.getElementById('tabs');
+  DAYS.forEach((d,i)=>{
+    const b=document.createElement('button');
+    b.className='tab'+(i===0?' active':'');
+    b.style.setProperty('--tab-color',d.color);
+    b.innerHTML=`<span class="num">${d.id}</span> ${d.date}${d.special?' ✨':''}`;
+    b.addEventListener('click',()=>renderDay(i));
+    te.appendChild(b);
+  });
+}
+
+initMap();
+buildTabs();
+renderDay(0);
+</script>
+</body>
+</html>
